@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>终身所有权转让协议</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #FDFBF7;
+            color: #2c2c2c;
+            font-family: 'STKaiti', 'KaiTi', 'SimSun', 'Times New Roman', serif;
+            margin: 0;
+            padding: 40px 20px 60px 20px;
+            line-height: 2;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, 0.03) 100%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        h1.title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        h3 {
+            font-size: 18px;
+            margin-top: 35px;
+            margin-bottom: 15px;
+        }
+
+        h4 {
+            font-size: 16px;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        p {
+            text-indent: 2em;
+            margin: 0 0 15px 0;
+            text-align: justify;
+        }
+
+        .signatures {
+            margin-top: 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            font-size: 18px;
+        }
+
+        .party {
+            display: flex;
+            align-items: center;
+            position: relative;
+            min-height: 70px;
+            flex-wrap: wrap;
+        }
+
+        /* 打字机光标 */
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.1em;
+            background-color: #2c2c2c;
+            vertical-align: middle;
+            animation: blink 0.8s step-end infinite;
+            margin-left: 3px;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* ===== 内联SVG手印定位 ===== */
+        .thumbprint-svg {
+            position: absolute;
+            right: -16px;
+            top: 50%;
+            opacity: 0.88;
+        }
+
+        /* 甲方手印：较小、右手拇指自然角度 */
+        #jia-sign .thumbprint-svg {
+            transform: translateY(-50%) rotate(-10deg);
+        }
+
+        /* 乙方手印：较大、角度更倾斜 */
+        #yi-sign .thumbprint-svg {
+            transform: translateY(-50%) rotate(-20deg);
+            opacity: 0.82;
+        }
+
+        /* 小号手印 (长按引导按钮内，仅用于UI) */
+        .thumbprint-sm {
+            width: 28px;
+            height: 36px;
+            border-radius: 42% 42% 38% 38% / 45% 45% 38% 38%;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 2px 1px rgba(180, 35, 35, 0.2);
+        }
+
+        .thumbprint-sm::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-radial-gradient(ellipse at 48% 46%,
+                    rgba(180, 35, 35, 0.65) 0px,
+                    rgba(180, 35, 35, 0.55) 0.9px,
+                    transparent 0.9px,
+                    transparent 2px);
+        }
+
+        .thumbprint-sm::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 3px;
+            right: 3px;
+            bottom: 42%;
+            border-radius: 50%;
+            background: repeating-radial-gradient(ellipse at 50% 120%,
+                    rgba(180, 35, 35, 0.55) 0px,
+                    rgba(180, 35, 35, 0.45) 0.7px,
+                    transparent 0.7px,
+                    transparent 1.8px);
+        }
+
+        /* ===== 签名区 ===== */
+        .sign-area {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            margin-left: 5px;
+        }
+
+        .signed-name {
+            color: #2c2c2c;
+            font-family: 'STXingkai', 'KaiTi', serif;
+            font-size: 20px;
+            letter-spacing: 3px;
+        }
+
+        /* 甲方签名 - 盖章后弹出 */
+        #jia-sign {
+            opacity: 0;
+            transform: scale(2.5) rotate(-20deg);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        #jia-sign.active {
+            opacity: 1;
+            transform: scale(1) rotate(0deg);
+        }
+
+        /* 乙方签名 - 随打字完成淡入 */
+        #yi-sign {
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        #yi-sign.active {
+            opacity: 1;
+        }
+
+        /* ===== 长按引导交互区 ===== */
+        .fingerprint-guide {
+            display: flex;
+            align-items: center;
+            margin-left: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+
+        .fingerprint-guide.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .fp-container {
+            position: relative;
+            width: 52px;
+            height: 52px;
+        }
+
+        .progress-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring circle {
+            fill: transparent;
+            stroke: #c82a2a;
+            stroke-width: 3;
+            stroke-dasharray: 151;
+            stroke-dashoffset: 151;
+            stroke-linecap: round;
+        }
+
+        .fingerprint-icon {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 0.75;
+            }
+
+            50% {
+                transform: scale(1.08);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 0.75;
+            }
+        }
+
+        .fingerprint-guide .hint {
+            color: #c82a2a;
+            font-size: 13px;
+            margin: 0 0 0 8px;
+            font-weight: bold;
+            text-indent: 0;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        #content {
+            visibility: hidden;
+        }
+
+        /* 导出PDF按钮 - 复古纸质风 */
+        .export-btn {
+            display: none;
+            margin: 45px auto 0;
+            padding: 10px 26px;
+            background: transparent;
+            color: #8b7355;
+            border: 1.5px solid #c4b59a;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            letter-spacing: 3px;
+            transition: all 0.3s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .export-btn:active {
+            transform: scale(0.96);
+        }
+
+        .export-btn:hover {
+            background: rgba(196, 181, 154, 0.15);
+            border-color: #8b7355;
+            color: #5c4a30;
+        }
+
+        .export-btn.visible {
+            display: block;
+        }
+
+        @media print {
+            .export-btn {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" id="content">
+        <h1 class="title">《终身所有权转让协议（独家版）》</h1>
+
+        <p>鉴于2026年五一假期的初次相遇，让我真切体会到了"一见钟情"的美好。经我单方面深思熟虑且迫不及待，现自愿将本人的全部所有权及余生安排，零元转让给甲方，特立此契为证：</p>
+
+        <h3>一、 乙方基本属性</h3>
+        <p>绝对专一，满怀真诚。在甲方面前，自愿卸下所有防备与伪装。承诺在未来的日子里，做甲方最踏实的依靠和最温柔的倾听者。</p>
+
+        <h3>二、 核心承诺条款</h3>
+
+        <h4>跨越对角线的奔赴</h4>
+        <p>虽然我们在北京的一个东北、一个西南，但我承诺，绝不会让物理距离成为感情的阻碍。我会把每一次穿越大半个北京去找你的路途，都当成最幸福的旅程。只要你需要，我就会在。</p>
+
+        <h4>坚决拒绝冷暴力</h4>
+        <p>牢记我们"遇到问题，解决问题"的共识。我保证，不管未来我们因为什么争吵，绝不用沉默和不理人的方式伤害你。如果我情绪失控，最多只申请20分钟的时间安静平复；20分钟一到，我一定会主动走向你，抱抱你，把心里话好好说开。
+        </p>
+
+        <h4>无条件并肩作战</h4>
+        <p>未来也许会遇到家庭的琐事或现实的压力，但我承诺永远和你站在同一边。用心倾听你的烦恼，分享你的快乐，在平凡的日子里，努力学着去更好地爱你。</p>
+
+        <p>本契约自甲方按印之日起生效，有效期：一辈子。</p>
+
+        <div class="signatures">
+            <div class="party">
+                <span>甲方：</span>
+                <!-- 签名+手印（盖章后弹出） -->
+                <div class="sign-area" id="jia-sign">
+                    <span class="signed-name">温延楠</span>
+                    <!-- 甲方手印 SVG (较小 34x44) -->
+                    <svg class="thumbprint-svg" viewBox="0 0 44 58" width="34" height="44" xmlns="http://www.w3.org/2000/svg">
+                        <g fill="none" stroke-linecap="round">
+                            <ellipse cx="22" cy="30" rx="2.2" ry="3" stroke="rgba(190,36,36,0.62)" stroke-width="1.15"/>
+                            <ellipse cx="21.6" cy="29.2" rx="4.5" ry="5.8" stroke="rgba(190,36,36,0.58)" stroke-width="1.1"/>
+                            <ellipse cx="22.3" cy="28.5" rx="7" ry="8.8" stroke="rgba(190,36,36,0.55)" stroke-width="1.15"/>
+                            <ellipse cx="21.8" cy="27.8" rx="9.5" ry="11.8" stroke="rgba(190,36,36,0.52)" stroke-width="1.1"/>
+                            <ellipse cx="22.4" cy="27" rx="12" ry="14.8" stroke="rgba(190,36,36,0.48)" stroke-width="1.15"/>
+                            <ellipse cx="21.5" cy="26.5" rx="14.5" ry="17.8" stroke="rgba(190,36,36,0.44)" stroke-width="1.1"/>
+                            <ellipse cx="22" cy="26" rx="17" ry="20.5" stroke="rgba(190,36,36,0.40)" stroke-width="1"/>
+                            <ellipse cx="22" cy="28" rx="19.5" ry="24" stroke="rgba(190,36,36,0.34)" stroke-width="0.9"/>
+                            <path d="M 9 22 Q 22 5, 35 22" stroke="rgba(190,36,36,0.40)" stroke-width="1"/>
+                            <path d="M 11 24.5 Q 22 10, 33 24.5" stroke="rgba(190,36,36,0.44)" stroke-width="1.1"/>
+                            <path d="M 13 26.5 Q 22 14, 31 26.5" stroke="rgba(190,36,36,0.48)" stroke-width="1"/>
+                            <path d="M 14.5 28 Q 22 17, 29.5 28" stroke="rgba(190,36,36,0.50)" stroke-width="1.05"/>
+                        </g>
+                    </svg>
+                </div>
+                <!-- 长按引导（盖章前显示） -->
+                <div class="fingerprint-guide" id="fingerprint">
+                    <div class="fp-container">
+                        <svg class="progress-ring" width="52" height="52">
+                            <circle cx="26" cy="26" r="24" id="progress-circle" />
+                        </svg>
+                        <div class="fingerprint-icon" id="fp-btn">
+                            <div class="thumbprint-sm"></div>
+                        </div>
+                    </div>
+                    <p class="hint">长按按印签收</p>
+                </div>
+            </div>
+            <div class="party">
+                <span>乙方：郭芷榕</span>
+                <div class="sign-area" id="yi-sign">
+                    <!-- 乙方手印 SVG (较大 46x60, 纹路不同) -->
+                    <svg class="thumbprint-svg" viewBox="0 0 46 60" width="46" height="60" xmlns="http://www.w3.org/2000/svg">
+                        <g fill="none" stroke-linecap="round">
+                            <ellipse cx="24" cy="31" rx="2" ry="2.8" stroke="rgba(185,34,34,0.60)" stroke-width="1.1"/>
+                            <ellipse cx="23.5" cy="30" rx="4.2" ry="5.5" stroke="rgba(185,34,34,0.56)" stroke-width="1.15"/>
+                            <ellipse cx="24.2" cy="29.2" rx="6.8" ry="8.5" stroke="rgba(185,34,34,0.52)" stroke-width="1.1"/>
+                            <ellipse cx="23.3" cy="28.5" rx="9.2" ry="11.2" stroke="rgba(185,34,34,0.49)" stroke-width="1.15"/>
+                            <ellipse cx="23.8" cy="27.8" rx="11.8" ry="14.2" stroke="rgba(185,34,34,0.46)" stroke-width="1.1"/>
+                            <ellipse cx="23" cy="27" rx="14.2" ry="17" stroke="rgba(185,34,34,0.42)" stroke-width="1.15"/>
+                            <ellipse cx="23.5" cy="26.5" rx="16.8" ry="20" stroke="rgba(185,34,34,0.38)" stroke-width="1.1"/>
+                            <ellipse cx="23" cy="26" rx="19" ry="22.5" stroke="rgba(185,34,34,0.34)" stroke-width="1"/>
+                            <ellipse cx="23" cy="28" rx="21" ry="26" stroke="rgba(185,34,34,0.28)" stroke-width="0.85"/>
+                            <path d="M 7 23 Q 23 3, 39 23" stroke="rgba(185,34,34,0.35)" stroke-width="1"/>
+                            <path d="M 9 25.5 Q 23 9, 37 25.5" stroke="rgba(185,34,34,0.40)" stroke-width="1.1"/>
+                            <path d="M 11.5 27.5 Q 23 13.5, 34.5 27.5" stroke="rgba(185,34,34,0.44)" stroke-width="1.05"/>
+                            <path d="M 13.5 29 Q 23 17, 32.5 29" stroke="rgba(185,34,34,0.46)" stroke-width="1"/>
+                            <path d="M 15 30.5 Q 23 20, 31 30.5" stroke="rgba(185,34,34,0.48)" stroke-width="1.1"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <button class="export-btn" id="exportBtn" onclick="exportPDF()">导出PDF保存</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const contentDiv = document.getElementById('content');
+
+            // 1. 打字机特效
+            const walker = document.createTreeWalker(contentDiv, NodeFilter.SHOW_TEXT, null, false);
+            const textNodes = [];
+            let node;
+            while ((node = walker.nextNode())) {
+                if (node.nodeValue.trim() !== '') textNodes.push(node);
+            }
+
+            const chars = [];
+            textNodes.forEach(textNode => {
+                const text = textNode.nodeValue.trim();
+                const fragment = document.createDocumentFragment();
+                for (let i = 0; i < text.length; i++) {
+                    const span = document.createElement('span');
+                    span.textContent = text[i];
+                    span.style.display = 'none';
+                    fragment.appendChild(span);
+                    chars.push(span);
+                }
+                textNode.parentNode.replaceChild(fragment, textNode);
+            });
+
+            contentDiv.style.visibility = 'visible';
+
+            const cursor = document.createElement('span');
+            cursor.className = 'cursor';
+
+            let currentIndex = 0;
+            const typingSpeed = 45;
+
+            function typeNext() {
+                if (currentIndex < chars.length) {
+                    const currentSpan = chars[currentIndex];
+                    currentSpan.style.display = 'inline';
+                    currentSpan.parentNode.insertBefore(cursor, currentSpan.nextSibling);
+                    currentIndex++;
+                    const delay = typingSpeed + (Math.random() * 20 - 10);
+                    setTimeout(typeNext, delay);
+                } else {
+                    cursor.remove();
+                    onTypingDone();
+                }
+            }
+
+            setTimeout(typeNext, 500);
+
+            // 2. 长按盖章逻辑
+            const fpBtn = document.getElementById('fp-btn');
+            const fingerprintArea = document.getElementById('fingerprint');
+            const progressCircle = document.getElementById('progress-circle');
+            const jiaSign = document.getElementById('jia-sign');
+            const yiSign = document.getElementById('yi-sign');
+
+            const HOLD_DURATION = 2000;
+            const TOTAL_DASH = 151;
+
+            let pressStartTime = 0;
+            let animationFrameId = null;
+            let isPressing = false;
+
+            /** 打字完成后：显示引导 + 乙方手印 */
+            function onTypingDone() {
+                fingerprintArea.classList.add('visible');
+                yiSign.classList.add('active');
+            }
+
+            function updateProgress() {
+                if (!isPressing) return;
+                const elapsed = Date.now() - pressStartTime;
+                let progress = elapsed / HOLD_DURATION;
+                if (progress >= 1) {
+                    triggerStamp();
+                } else {
+                    progressCircle.style.strokeDashoffset = TOTAL_DASH - (progress * TOTAL_DASH);
+                    animationFrameId = requestAnimationFrame(updateProgress);
+                }
+            }
+
+            function startPress(e) {
+                if (e.cancelable) e.preventDefault();
+                if (isPressing) return;
+                isPressing = true;
+                pressStartTime = Date.now();
+                fpBtn.style.animation = 'none';
+                fpBtn.style.transform = 'scale(0.92)';
+                fpBtn.style.opacity = '0.5';
+                updateProgress();
+            }
+
+            function cancelPress() {
+                if (!isPressing) return;
+                isPressing = false;
+                cancelAnimationFrame(animationFrameId);
+                progressCircle.style.strokeDashoffset = TOTAL_DASH;
+                fpBtn.style.animation = 'pulse 2s infinite';
+                fpBtn.style.transform = 'scale(1)';
+                fpBtn.style.opacity = '1';
+            }
+
+            function triggerStamp() {
+                isPressing = false;
+                cancelAnimationFrame(animationFrameId);
+                fingerprintArea.classList.remove('visible');
+                jiaSign.classList.add('active');
+                // 显示导出按钮 (当前隐藏)
+                // setTimeout(() => {
+                //     document.getElementById('exportBtn').classList.add('visible');
+                // }, 800);
+                fpBtn.removeEventListener('mousedown', startPress);
+                fpBtn.removeEventListener('touchstart', startPress);
+                window.removeEventListener('mouseup', cancelPress);
+                window.removeEventListener('touchend', cancelPress);
+                window.removeEventListener('touchcancel', cancelPress);
+            }
+
+            fpBtn.addEventListener('mousedown', startPress);
+            fpBtn.addEventListener('touchstart', startPress, { passive: false });
+            window.addEventListener('mouseup', cancelPress);
+            window.addEventListener('touchend', cancelPress);
+            window.addEventListener('touchcancel', cancelPress);
+        });
+
+        /** 导出PDF */
+        function exportPDF() {
+            const btn = document.getElementById('exportBtn');
+            btn.style.display = 'none';
+
+            window.scrollTo(0, 0);
+            const el = document.getElementById('content');
+
+            // 导出时隐藏手印SVG
+            const thumbSvgs = document.querySelectorAll('.thumbprint-svg');
+            thumbSvgs.forEach(s => { s.style.display = 'none'; });
+
+            // 确保签名区不被裁切
+            const containers = document.querySelectorAll('.party, .sign-area, .signatures');
+            containers.forEach(c => { c.style.overflow = 'visible'; });
+
+            const opt = {
+                margin: [8, 8, 8, 8],
+                filename: '终身所有权转让协议.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#FFFFFF',
+                    scrollY: 0,
+                    y: 0,
+                },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(el).save().then(() => {
+                btn.style.display = 'block';
+                thumbSvgs.forEach(s => { s.style.display = ''; });
+                containers.forEach(c => { c.style.overflow = ''; });
+            });
+        }
+    </script>
+</body>
+
+</html>
