@@ -42,10 +42,11 @@
 
         h1.title {
             text-align: center;
-            font-size: 24px;
+            font-size: clamp(17px, 5.5vw, 24px);
             font-weight: bold;
             margin-bottom: 40px;
             letter-spacing: 2px;
+            white-space: nowrap;
         }
 
         h3 {
@@ -170,10 +171,7 @@
         }
 
         .signed-name {
-            color: #2c2c2c;
-            font-family: 'STXingkai', 'KaiTi', serif;
-            font-size: 20px;
-            letter-spacing: 3px;
+            font-size: inherit;
         }
 
         /* 甲方签名 - 盖章后弹出 */
