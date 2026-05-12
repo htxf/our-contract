@@ -12,7 +12,7 @@
         }
 
         body {
-            background-color: #FDFBF7;
+            background-color: #F4F1EA;
             color: #2c2c2c;
             font-family: 'STKaiti', 'KaiTi', 'SimSun', 'Times New Roman', serif;
             margin: 0;
@@ -22,12 +22,7 @@
             user-select: none;
         }
 
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            position: relative;
-        }
-
+        /* 纸张质感：晕影 + 噪点 */
         body::before {
             content: "";
             position: fixed;
@@ -35,9 +30,30 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, 0.03) 100%);
+            background:
+                radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.06) 100%);
             pointer-events: none;
-            z-index: -1;
+            z-index: 0;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            /* CSS 噪点纹理 */
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
         }
 
         h1.title {
@@ -281,6 +297,50 @@
             visibility: hidden;
         }
 
+        /* ===== 爱心粒子迸发 ===== */
+        .heart-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+            color: #c82a2a;
+            opacity: 0;
+            animation: heartBurst 3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes heartBurst {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(0) rotate(0deg);
+            }
+            15% {
+                opacity: 1;
+                transform: translate(calc(var(--tx) * 0.6), calc(var(--ty) * 0.6)) scale(var(--sc)) rotate(calc(var(--rot) * 0.5));
+            }
+            40% {
+                opacity: 0.9;
+                transform: translate(var(--tx), var(--ty)) scale(var(--sc)) rotate(var(--rot));
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), calc(var(--ty) + var(--fall))) scale(calc(var(--sc) * 0.5)) rotate(calc(var(--rot) + var(--spin)));
+            }
+        }
+
+        /* ===== 截图提示 ===== */
+        .save-hint {
+            text-align: center;
+            color: #a0967e;
+            font-size: 13px;
+            margin-top: 50px;
+            letter-spacing: 1px;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+        }
+
+        .save-hint.visible {
+            opacity: 1;
+        }
+
         /* 导出PDF按钮 - 复古纸质风 */
         .export-btn {
             display: none;
@@ -407,6 +467,8 @@
         </div>
 
         <button class="export-btn" id="exportBtn" onclick="exportPDF()">导出PDF保存</button>
+
+        <p class="save-hint" id="saveHint">契约已永久生效，请截图妥善保管 ❤️</p>
     </div>
 
     <script>
@@ -517,15 +579,58 @@
                 cancelAnimationFrame(animationFrameId);
                 fingerprintArea.classList.remove('visible');
                 jiaSign.classList.add('active');
-                // 显示导出按钮 (当前隐藏)
-                // setTimeout(() => {
-                //     document.getElementById('exportBtn').classList.add('visible');
-                // }, 800);
+
+                // 爱心迸发特效
+                spawnHearts(jiaSign);
+
+                // 截图提示淡入
+                setTimeout(() => {
+                    document.getElementById('saveHint').classList.add('visible');
+                }, 3500);
+
                 fpBtn.removeEventListener('mousedown', startPress);
                 fpBtn.removeEventListener('touchstart', startPress);
                 window.removeEventListener('mouseup', cancelPress);
                 window.removeEventListener('touchend', cancelPress);
                 window.removeEventListener('touchcancel', cancelPress);
+            }
+
+            /** 爱心粒子生成器 - 全屏爆破版 */
+            function spawnHearts(anchor) {
+                const rect = anchor.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                const hearts = ['❤', '♥', '❤️', '🩷', '💗', '💖', '💓'];
+                const count = 60;
+
+                for (let i = 0; i < count; i++) {
+                    const el = document.createElement('span');
+                    el.className = 'heart-particle';
+                    el.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+
+                    // 全屏扩散：均匀角度 + 随机抖动
+                    const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.8;
+                    const dist = 120 + Math.random() * 280;
+                    const tx = Math.cos(angle) * dist;
+                    const ty = Math.sin(angle) * dist * 0.7 - 40; // 向上偏移，让爆炸稍偏上方
+                    const rot = (Math.random() - 0.5) * 120;
+                    const spin = (Math.random() - 0.5) * 80; // 飘落时继续旋转
+                    const size = 10 + Math.random() * 30;
+                    const sc = 0.5 + Math.random() * 0.8; // 远小近大
+                    const fall = 150 + Math.random() * 200; // 重力飘落距离
+                    const delay = Math.random() * 0.25; // 错开发射时间
+
+                    el.style.cssText = `
+                        left:${cx}px; top:${cy}px;
+                        font-size:${size}px;
+                        --tx:${tx}px; --ty:${ty}px;
+                        --rot:${rot}deg; --spin:${spin}deg;
+                        --sc:${sc}; --fall:${fall}px;
+                        animation-delay:${delay}s;
+                    `;
+                    document.body.appendChild(el);
+                    el.addEventListener('animationend', () => el.remove());
+                }
             }
 
             fpBtn.addEventListener('mousedown', startPress);
